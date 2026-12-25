@@ -1,0 +1,227 @@
+\documentclass[11pt,a4paper]{article}
+
+% --- Packages ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{geometry}
+\geometry{top=2cm, bottom=2cm, left=2cm, right=2cm}
+
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{titlesec}
+\usepackage{enumitem}
+
+\definecolor{bleu}{HTML}{118AB2}
+\definecolor{gris}{HTML}{2B2D42}
+
+\hypersetup{colorlinks=true, linkcolor=bleu, urlcolor=bleu}
+
+\titleformat{\section}{\large\bfseries\color{bleu}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{gris}}{\thesubsection}{0.5em}{}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+
+\begin{document}
+
+% ============================================================
+% PAGE DE GARDE
+% ============================================================
+\begin{titlepage}
+\begin{tikzpicture}[remember picture, overlay]
+    \draw[line width=1.2pt]
+        ([xshift=0.8cm,yshift=0.8cm]current page.north west)
+        rectangle
+        ([xshift=-0.8cm,yshift=-0.8cm]current page.south east);
+\end{tikzpicture}
+
+\centering
+\vspace*{0.6cm}
+
+% Logo
+\IfFileExists{A.MIRA.png}
+    {\includegraphics[width=5.5cm]{A.MIRA.png}}
+    {\fbox{\parbox{5cm}{\centering\vspace{1.2cm}Logo Université de Béjaïa\vspace{1.2cm}}}}
+
+\vspace{0.4cm}
+{\large Ministère de l'Enseignement Supérieur et de la Recherche Scientifique}\\[0.15cm]
+{\large\textbf{Université Abderrahmane Mira -- Béjaïa}}\\[0.35cm]
+{\large Faculté des Sciences Exactes}\\[0.1cm]
+{\large Département d'Informatique}\\[0.6cm]
+
+\rule{0.75\linewidth}{1pt}\\[0.45cm]
+
+{\LARGE\textbf{Mini-projet Programmation Avancée}}\\[0.25cm]
+{\Large\textbf{Navigation intelligente d'un robot}\\[0.15cm]
+dans un environnement dynamique}\\[0.45cm]
+{\large\textbf{Niveau réalisé : Niveau 3}}\\[0.2cm]
+
+\rule{0.75\linewidth}{1pt}\\[0.7cm]
+
+{\large\textbf{Travail présenté par :}}\\[0.35cm]
+\begin{tabular}{c}
+    \textbf{\large Hamaidi Yasmine}\\[0.15cm]
+\end{tabular}
+
+\vfill
+
+{\large Module : \textbf{Programmation Avancée}}\\[0.2cm]
+{\large Master 1 -- Administration et Sécurité des Réseaux (ASR)}\\[0.2cm]
+{\large Année universitaire 2026--2027}\\[0.5cm]
+\vfill
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ============================================================
+% RAPPORT
+% ============================================================
+
+\section*{Introduction et objectif}
+\addcontentsline{toc}{section}{Introduction et objectif}
+L'application développée permet à un robot de naviguer dans une grille $60\times60$ depuis un point de départ vers une destination, en évitant des obstacles fixes et dynamiques. 
+\newline 
+Réalisée en \textbf{Python} avec l'interface graphique \textbf{Tkinter}, elle couvre les trois niveaux du sujet :
+
+\begin{itemize}[leftmargin=*, itemsep=1pt]
+    \item \textbf{Niveau 1} : recherche d'un chemin valide avec obstacles fixes, affiché par une ligne bleue.
+    \item \textbf{Niveau 2} : gestion d'obstacles dynamiques (ajout, suppression, déplacement en temps réel) avec recalcul automatique de la partie restante du chemin.
+    \item \textbf{Niveau 3} : contrainte de temps configurable en millisecondes, avec déclaration de victoire ou de défaite, et mesure des performances (temps de calcul, cases explorées, longueur du chemin).
+\end{itemize}
+
+\section{Algorithmes utilisés}
+
+Pour comparer deux approches, nous avons implémenté deux algorithmes gloutons avec mémoire et backtracking.
+
+\subsection{Algorithme 1 : Distance Map (BFS inversé)}
+
+\subsubsection*{Principe général} Avant de chercher le chemin, on calcule une carte cachée qui donne, pour chaque case libre, sa distance exacte jusqu'à la destination. Ensuite, le robot descend cette carte : à chaque pas, il va vers le voisin dont la distance est la plus petite.
+
+\subsubsection*{Étapes détaillées }
+\begin{enumerate}[leftmargin=*, itemsep=1pt]
+    \item Créer une matrice $60\times60$ remplie de la valeur $999999$ (qui veut dire « inaccessible »).
+    \item Mettre la valeur $0$ sur la case de destination, puis la placer dans une file.
+    \item Tant que la file n'est pas vide :
+    \begin{itemize}
+        \item Retirer une case de la file.
+        \item Regarder ses 4 voisins (haut, bas, gauche, droite).
+        \item Si un voisin est libre et qu'il n'a pas encore de distance, lui donner la distance de la case courante $+1$, et l'ajouter à la file.
+    \end{itemize}
+    \item À la fin, chaque case libre contient sa distance minimale exacte vers la destination.
+\end{enumerate}
+
+\subsubsection*{Recherche du chemin (descente gloutonne) }
+\begin{enumerate}[leftmargin=*, itemsep=1pt]
+    \item Le robot part de la case de départ. On garde la liste des cases déjà visitées et un dictionnaire des voisins déjà essayés.
+    \item À chaque case courante, on regarde les voisins libres qui n'ont pas encore été essayés depuis cette case.
+    \item S'il n'y a aucun candidat, on est dans un cul-de-sac : on retire la dernière case du chemin (backtracking) et on marque la direction comme épuisée.
+    \item Sinon, on trie les candidats par leur valeur dans la carte de distance, et on avance vers le plus petit.
+    \item Si le meilleur candidat est déjà visité, on le marque comme essayé et on recommence l'étape 2.
+    \item On répète jusqu'à atteindre la destination.
+    \item À chaque itération, on vérifie aussi le temps écoulé : si on dépasse la limite, on s'arrête et on renvoie un échec.
+\end{enumerate}
+
+\newpage
+\subsection{Algorithme 2 : Pure Random (sans BFS)}
+
+\subsubsection*{Principe général } 
+Au lieu d'utiliser la distance réelle, on utilise une matrice cachée \texttt{cell\_values} de valeurs aléatoires entre 0 et 10. Le robot choisit toujours le voisin dont la valeur aléatoire est la plus petite.
+
+\subsubsection*{Étapes détaillées }
+\begin{enumerate}[leftmargin=*, itemsep=1pt]
+    \item Au moment de la génération de la grille, créer une matrice $60\times60$ où chaque case reçoit un entier aléatoire entre 0 et 10.
+    \item Le robot part du départ avec la même mémoire que l'algorithme précédent.
+    \item À chaque case, il regarde les voisins libres non essayés.
+    \item S'il n'y a aucun candidat : backtracking (comme dans l'algorithme 1).
+    \item Sinon, il trie les candidats par leur valeur aléatoire et avance vers le plus petit.
+    \item La contrainte de temps est vérifiée exactement comme dans l'algorithme 1.
+\end{enumerate}
+
+\subsubsection*{Différence importante} 
+Dans cet algorithme, les valeurs aléatoires n'ont aucun rapport avec la position de la destination. Le robot n'a donc aucune direction préférentielle : il peut explorer beaucoup de cases inutiles et dépasser la limite de temps.
+
+\subsection{Justification des choix}
+
+\begin{itemize}[leftmargin=*, itemsep=1pt]
+    \item \textbf{Distance Map} : sur une grille fixe, suivre la carte de distance exacte revient à suivre un plus court chemin. Le BFS est en $O(N)$ ($N = 3600$ cases) et la descente explore typiquement moins de 200 cases, soit quelques millisecondes.
+    \item \textbf{Pure Random} : sert de comparatif volontairement naïf. Sans information de distance, le robot avance sans direction précise et atteint souvent la limite de temps, ce qui montre l'utilité de la carte de distance.
+    \item \textbf{Backtracking} : dans les deux cas, la mémoire des voisins déjà essayés évite de tourner en rond et permet de sortir des culs-de-sac.
+    \item \textbf{Contrainte de temps} : elle est vérifiée à chaque itération et après le BFS. Si la limite est dépassée, l'algorithme renvoie un échec propre (\texttt{LOSE}).
+\end{itemize}
+
+\section{Conception et structures de données}
+
+\begin{itemize}[leftmargin=*, itemsep=1pt]
+    \item \texttt{grid} : matrice $60\times60$ d'entiers (\texttt{FREE=0}, \texttt{WALL=1}).
+    \item \texttt{distance\_map} : matrice $60\times60$ cachée des distances à la destination (calculée par BFS inversé).
+    \item \texttt{cell\_values} : matrice $60\times60$ cachée de valeurs aléatoires entre 0 et 10.
+    \item \texttt{path} : liste de tuples $(ligne, colonne)$ représentant le chemin courant.
+    \item \texttt{moving\_walls} : ensemble des coordonnées des obstacles mobiles ; \texttt{moving\_mode} : booléen qui active ou désactive leur déplacement.
+    \item \texttt{visited} et \texttt{tried} : ensemble et dictionnaire utilisés pour la mémoire et le backtracking.
+\end{itemize}
+
+\newpage
+\section{Composants utilisés pour l'animation}
+
+L'animation est gérée avec \textbf{Tkinter} et repose sur plusieurs éléments simples :
+
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+    \item \textbf{Canvas} : c'est la zone de dessin. On y dessine la grille, le chemin, le robot et la destination. À chaque nouvelle image, on appelle \texttt{canvas.delete("all")} puis on redessine tout.
+    \item \textbf{Planification des images} : on utilise \texttt{canvas.after(30, ...)} pour rappeler la fonction d'animation toutes les 30 millisecondes. Cela permet à l'interface de rester réactive (elle ne se bloque pas pendant l'animation).
+    \item \textbf{Position du robot} : elle est calculée entre deux cases grâce à une valeur \texttt{progress} comprise entre 0 et 1. Avec \texttt{cur\_x = x1 + (x2 - x1) * progress}, on obtient un déplacement fluide d'une case à l'autre.
+    \item \textbf{Vitesse du robot} : la variable \texttt{SPEED} (fixée à 0.5) indique la fraction de case parcourue à chaque image. Une boucle \texttt{while} permet de sauter plusieurs cases d'un coup si la vitesse dépasse 1.
+    \item \textbf{État de l'animation} : les variables \texttt{anim\_step\_index} et \texttt{anim\_progress} sont conservées globalement pour savoir où en est le robot. Cela permet de suspendre et reprendre l'animation sans repartir de zéro.
+    \item \textbf{Annulation} : la fonction \texttt{cancel\_animation()} utilise \texttt{canvas.after\_cancel} pour arrêter proprement une animation en cours avant d'en lancer une nouvelle.
+    \item \textbf{Synchronisation avec les murs} : avant chaque image, on vérifie si la case suivante est devenue un mur. Si c'est le cas, on recalcule le chemin ou on fait attendre le robot sur place pour éviter qu'il traverse un obstacle.
+    \item \textbf{Obstacles mobiles} : avec une probabilité \texttt{WALL\_SPEED} (0.3 par défaut), la fonction \texttt{move\_walls()} déplace chaque obstacle mobile d'une case au hasard, sans jamais écraser le départ, la destination ni la case du robot.
+    \item \textbf{Drapeau \texttt{finished}} : il empêche toute animation résiduelle après une victoire ou une défaite.
+\end{itemize}
+
+\section{Optimisations et gestion du temps réel}
+
+\begin{itemize}[leftmargin=*, itemsep=1pt]
+    \item \textbf{Animation non bloquante} : \texttt{canvas.after} planifie les images sans geler l'interface.
+    \item \textbf{Synchronisation robot/murs} : avant chaque image, on vérifie la case courante et la case suivante ; si un mur apparaît, le robot attend ou recalcule immédiatement.
+    \item \textbf{Recalcul partiel sans redémarrage} : lors d'un ajout d'obstacle, seule la partie restante du chemin est recalculée depuis la position courante du robot (\texttt{update\_path\_if\_blocked}), sans relancer l'animation.
+    \item \textbf{Obstacles mobiles} : déplacement aléatoire d'une case par image avec probabilité \texttt{WALL\_SPEED=0.3}, en excluant départ, destination et case du robot ; un nouvel obstacle n'entre dans \texttt{moving\_walls} que si \texttt{moving\_mode} est actif.
+    \item \textbf{Limite de temps} : lue depuis le champ de saisie, transmise aux algorithmes et contrôlée pendant le BFS et la boucle principale.
+\end{itemize}
+
+\newpage
+\section{Résultats des tests}
+
+Nous avons testé le programme sur plusieurs grilles $60\times60$ générées au hasard :
+
+\begin{itemize}[leftmargin=*, itemsep=1pt]
+    \item Avec l'algorithme \textbf{Distance Map}, le robot trouve toujours un chemin vers la destination en quelques millisecondes.
+    \item Avec l'algorithme \textbf{Pure Random}, le robot avance sans direction précise et atteint souvent la limite de temps, ce qui montre l'importance de la carte de distance.
+    \item Quand on ajoute un obstacle sur le chemin, le chemin est recalculé automatiquement sans redémarrer le robot.
+    \item Quand on active les murs mobiles, le robot s'adapte en temps réel.
+    \item Quand on met une limite de temps très petite (par exemple 0,01 ms), le programme affiche bien \texttt{LOSE: Time limit exceeded}.
+\end{itemize}
+
+\section{Limites}
+
+\begin{itemize}[leftmargin=*, itemsep=1pt]
+    \item Le calcul du chemin est refait en entier à chaque fois qu'un obstacle bloque la route. Ce n'est pas un problème sur une grille $60\times60$, mais ce serait plus lent sur une très grande grille.
+    \item Le robot ne peut se déplacer que dans 4 directions (haut, bas, gauche, droite). Il ne peut pas aller en diagonale.
+    \item La limite de temps est vérifiée à chaque étape du calcul. Sur une grille beaucoup plus grande, une seule étape pourrait dépasser la limite.
+    \item Les obstacles mobiles se déplacent au hasard : ils ne poursuivent pas le robot.
+    \item La taille de la grille est fixée à $60\times60$ dans le code. On ne peut pas la changer depuis l'interface.
+    \item L'algorithme \textbf{Pure Random} n'est pas fiable : il ne garantit pas d'atteindre la destination.
+\end{itemize}
+
+\newpage
+\section*{Conclusion}
+\addcontentsline{toc}{section}{Conclusion}
+
+L'application couvre les trois niveaux du Thème 2. L'algorithme Distance Map (BFS inversé + descente gloutonne avec backtracking) est rapide, exact sur grille statique et s'adapte aux obstacles dynamiques sous contrainte de temps. L'algorithme Pure Random fournit un comparatif montrant l'intérêt de la carte de distance. L'interface permet de visualiser clairement le robot, le chemin, les obstacles et les statistiques de calcul.
+
+\end{document}
